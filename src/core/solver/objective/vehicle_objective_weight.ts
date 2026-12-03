@@ -48,10 +48,9 @@ function criteria_weight(vehicle: Parsed_Vehicle, request: Selector_Request): nu
     {
         weight += volume_with_gap(vehicle, request.gaps.volume) / VOLUME_SCALE
     }
-    if (criteria.includes(TRANSPORT_CHOICE_CRITERIA.WEIGHT))
-    {
-        weight += supported_weight_with_gap(vehicle, request.gaps.weight) / WEIGHT_SCALE
-    }
+    // Always prefer the tighter payload (classic GoalFunctionCreator tie-break).
+    // Without this, AMOUNT+VOLUME ties leave HiGHS free to pick the larger truck.
+    weight += supported_weight_with_gap(vehicle, request.gaps.weight) / WEIGHT_SCALE
     return weight
 }
 
