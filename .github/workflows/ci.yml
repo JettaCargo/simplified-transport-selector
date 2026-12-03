@@ -42,9 +42,15 @@ jobs:
           scripts/ci_docker_ecr_login.sh
       - name: Lint, audit, and test in node-ci
         env:
+          # Prefer granular packages:read GAT (NPM_READ_TOKEN). Avoid bypass2FA
+          # publish tokens for install — see npm GAT bypass2FA deprecation.
+          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          AWS_SECRET_NPM_READ_TOKEN: simplified-transport-selector/npm-read-token
         run: |
-          chmod +x scripts/ci_write_npmrc.sh
+          chmod +x scripts/ci_resolve_npm_token.sh scripts/ci_write_npmrc.sh
+          NPM_TOKEN="$(scripts/ci_resolve_npm_token.sh)"
+          export NPM_TOKEN
           scripts/ci_write_npmrc.sh
           docker run --rm \
             --volume "${GITHUB_WORKSPACE}:/opt/app" \
@@ -98,9 +104,13 @@ jobs:
         env:
           ENV: ${{ needs.resolve-env.outputs.env_name }}
           ECR_URI: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_DEFAULT_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}
+          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          AWS_SECRET_NPM_READ_TOKEN: simplified-transport-selector/npm-read-token
         run: |
-          chmod +x scripts/ci_image_tags.sh scripts/ci_write_npmrc.sh
+          chmod +x scripts/ci_image_tags.sh scripts/ci_resolve_npm_token.sh scripts/ci_write_npmrc.sh
+          NPM_TOKEN="$(scripts/ci_resolve_npm_token.sh)"
+          export NPM_TOKEN
           scripts/ci_write_npmrc.sh
           mapfile -t image_names < <(scripts/ci_image_tags.sh)
           tag_env="${image_names[0]}"
